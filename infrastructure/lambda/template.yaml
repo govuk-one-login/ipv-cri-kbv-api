@@ -79,12 +79,6 @@ Conditions:
     !Or [!Condition IsLocalDevEnvironment, !Condition IsDevEnvironment]
   IsNotDevLikeEnvironment: !Not
     - !Condition IsDevLikeEnvironment
-  IsBuildEnvironment: !Equals [!Ref Environment, build]
-  IsDevBuildLikeEnvironment: !Or
-    - !Condition IsDevLikeEnvironment
-    - !Condition IsBuildEnvironment
-  IsNotDevBuildLikeEnvironment: !Not
-    - !Condition IsDevBuildLikeEnvironment
 
   CreateOAuthSSMParam: !And
     - !Not [!Condition IsLocalDevEnvironment]
@@ -381,10 +375,6 @@ Resources:
           - UseOAuthCommonTables
           - !Ref AWS::NoValue
           - true
-        CSLSDestinationArn: !If
-          - IsNotDevBuildLikeEnvironment
-          - arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython
-          - !Ref AWS::NoValue
         CriIdentifier: !Ref CriIdentifier
         CriAudience: !FindInMap [EnvironmentConfiguration, !Ref Environment, BaseURL]
         CriVcIssuer: !FindInMap [EnvironmentConfiguration, !Ref Environment, BaseURL]
@@ -447,14 +437,6 @@ Resources:
     Properties:
       LogGroupName: !Sub "/aws/lambda/${HealthCheckFunction}"
       RetentionInDays: 365
-
-  HealthCheckFunctionLogGroupSubscriptionFilterCSLS:
-    Type: AWS::Logs::SubscriptionFilter
-    Condition: IsNotDevBuildLikeEnvironment
-    Properties:
-      DestinationArn: "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython"
-      FilterPattern: ""
-      LogGroupName: !Ref HealthCheckFunctionLogGroup
 
   HealthCheckFunctionnAliasPermission:
     Type: AWS::Lambda::Permission
@@ -564,27 +546,11 @@ Resources:
       LogGroupName: !Sub /aws/apigateway/${AWS::StackName}-${PublicKBVApi}-public-AccessLogs
       RetentionInDays: 365
 
-  PublicKBVApiAccessLogGroupSubscriptionFilterCSLS:
-    Type: AWS::Logs::SubscriptionFilter
-    Condition: IsNotDevBuildLikeEnvironment
-    Properties:
-      DestinationArn: "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython"
-      FilterPattern: ""
-      LogGroupName: !Ref PublicKBVApiAccessLogGroup
-
   PrivateKBVApiAccessLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub /aws/apigateway/${AWS::StackName}-${PrivateKBVApi}-private-AccessLogs
       RetentionInDays: 365
-
-  PrivateKBVApiAccessLogGroupSubscriptionFilterCSLS:
-    Type: AWS::Logs::SubscriptionFilter
-    Condition: IsNotDevBuildLikeEnvironment
-    Properties:
-      DestinationArn: "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython"
-      FilterPattern: ""
-      LogGroupName: !Ref PrivateKBVApiAccessLogGroup
 
   KBVQuestionFunction:
     Type: AWS::Serverless::Function
@@ -697,14 +663,6 @@ Resources:
       LogGroupName: !Sub "/aws/lambda/${KBVQuestionFunction}"
       RetentionInDays: 365
 
-  KBVQuestionFunctionLogGroupSubscriptionFilterCSLS:
-    Type: AWS::Logs::SubscriptionFilter
-    Condition: IsNotDevBuildLikeEnvironment
-    Properties:
-      DestinationArn: "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython"
-      FilterPattern: ""
-      LogGroupName: !Ref KBVQuestionFunctionLogGroup
-
   KBVAnswerFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -810,14 +768,6 @@ Resources:
       LogGroupName: !Sub "/aws/lambda/${KBVAnswerFunction}"
       RetentionInDays: 365
 
-  KBVAnswerFunctionLogGroupSubscriptionFilterCSLS:
-    Type: AWS::Logs::SubscriptionFilter
-    Condition: IsNotDevBuildLikeEnvironment
-    Properties:
-      DestinationArn: "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython"
-      FilterPattern: ""
-      LogGroupName: !Ref KBVAnswerFunctionLogGroup
-
   KBVAbandonFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -883,14 +833,6 @@ Resources:
     Properties:
       LogGroupName: !Sub "/aws/lambda/${KBVAbandonFunction}"
       RetentionInDays: 365
-
-  KBVAbandonFunctionLogGroupSubscriptionFilterCSLS:
-    Type: AWS::Logs::SubscriptionFilter
-    Condition: IsNotDevBuildLikeEnvironment
-    Properties:
-      DestinationArn: "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython"
-      FilterPattern: ""
-      LogGroupName: !Ref KBVAbandonFunctionLogGroup
 
   IssueCredentialFunction:
     Type: AWS::Serverless::Function
@@ -974,14 +916,6 @@ Resources:
     Properties:
       LogGroupName: !Sub "/aws/lambda/${IssueCredentialFunction}"
       RetentionInDays: 365
-
-  IssueCredentialFunctionLogGroupSubscriptionFilterCSLS:
-    Type: AWS::Logs::SubscriptionFilter
-    Condition: IsNotDevBuildLikeEnvironment
-    Properties:
-      DestinationArn: "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython"
-      FilterPattern: ""
-      LogGroupName: !Ref IssueCredentialFunctionLogGroup
 
   DynamoTablesEncryptionKey:
     Type: AWS::KMS::Key
@@ -1268,14 +1202,6 @@ Resources:
     Properties:
       LogGroupName: !Sub /aws/vendedlogs/states/${AWS::StackName}-CertificateExpiry-step-function-logs
       RetentionInDays: 365
-
-  CertificateExpiryStepFunctionLogGroupSubscriptionFilterCSLS:
-    Type: AWS::Logs::SubscriptionFilter
-    Condition: IsNotDevBuildLikeEnvironment
-    Properties:
-      DestinationArn: "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython"
-      FilterPattern: ""
-      LogGroupName: !Ref CertificateExpiryStepFunctionLogGroup
 
   CertificateExpirySchedulerRole:
     Type: AWS::IAM::Role
