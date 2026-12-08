@@ -144,7 +144,7 @@ public class QuestionHandler
             APIGatewayProxyRequestEvent input, Context context) {
 
         try {
-            var sessionId = UUID.fromString(input.getHeaders().get(HEADER_SESSION_ID));
+            var sessionId = parseSessionId(input.getHeaders().get(HEADER_SESSION_ID));
             var sessionItem = sessionService.validateSessionId(String.valueOf(sessionId));
             var kbvItem = kbvStorageService.getKBVItem(sessionId);
             var questionState = new QuestionState();
@@ -161,11 +161,7 @@ public class QuestionHandler
                 return createNoContentResponse();
             }
 
-            String clientId = sessionItem.getClientId();
-
-            if (clientId == null || clientId.isBlank()) {
-                throw new MissingClientIdException();
-            }
+            String clientId = getValidatedClientId(sessionItem);
 
             KbvQuestion question =
                     processQuestionRequest(
@@ -202,6 +198,8 @@ public class QuestionHandler
                     "Failed to parse object using ObjectMapper.");
         } catch (NullPointerException npe) {
             return handleException(HttpStatusCode.BAD_REQUEST, npe, npe.toString());
+        } catch (InvalidSessionIdException e) {
+            return handleException(HttpStatusCode.BAD_REQUEST, e, "Invalid session ID");
         } catch (ExperianTimeoutException ete) {
             return handleException(HttpStatusCode.GATEWAY_TIMEOUT, ete, ete.toString());
         } catch (MissingClientIdException ex) {
@@ -218,6 +216,30 @@ public class QuestionHandler
         } catch (Exception e) {
             return handleException(
                     HttpStatusCode.INTERNAL_SERVER_ERROR, e, "AWS Server error occurred.");
+        }
+    }
+
+    private UUID parseSessionId(String sessionId) {
+        try {
+            return UUID.fromString(sessionId);
+        } catch (IllegalArgumentException e) {
+            throw new InvalidSessionIdException("Invalid session ID", e);
+        }
+    }
+
+    private String getValidatedClientId(SessionItem sessionItem) {
+        String clientId = sessionItem.getClientId();
+
+        if (clientId == null || clientId.isBlank()) {
+            throw new MissingClientIdException();
+        }
+
+        return clientId;
+    }
+
+    private static class InvalidSessionIdException extends IllegalArgumentException {
+        InvalidSessionIdException(String message, Throwable cause) {
+            super(message, cause);
         }
     }
 
