@@ -422,6 +422,26 @@ class QuestionHandlerTest {
         }
 
         @Test
+        void shouldReturn400ErrorWhenSessionIdIsUndefined() {
+            APIGatewayProxyRequestEvent input = mock(APIGatewayProxyRequestEvent.class);
+
+            Map<String, String> sessionHeader = Map.of(HEADER_SESSION_ID, "undefined");
+
+            when(input.getHeaders()).thenReturn(sessionHeader);
+
+            setupEventProbeErrorBehaviour();
+
+            APIGatewayProxyResponseEvent response =
+                    questionHandler.handleRequest(input, mock(Context.class));
+
+            assertEquals(HttpStatusCode.BAD_REQUEST, response.getStatusCode());
+            assertEquals("{\"error\":\"Invalid session ID\"}", response.getBody());
+
+            verify(mockEventProbe).counterMetric(LAMBDA_NAME, 0d);
+            verify(mockEventProbe).counterMetric(METRIC_KBV_JOURNEY_TYPE, 0d);
+        }
+
+        @Test
         void shouldReturn500ErrorWhenAWSDynamoDBServiceDown() {
             APIGatewayProxyRequestEvent input = mock(APIGatewayProxyRequestEvent.class);
             Map<String, String> sessionHeader =
